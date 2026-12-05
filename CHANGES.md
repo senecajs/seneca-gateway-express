@@ -28,3 +28,17 @@ history.
   the webhook handler. The example in `example/basic` no longer loads
   `promisify`, `entity` or `repl`, and loads `@seneca/gateway` by its full
   name.
+* Tests run on the Node.js test runner (`node:test`) with
+  `node:assert/strict` instead of jest 29. The tests stay in TypeScript:
+  `npm test` compiles them with `src/` into `dist-test/` (`tsc -p test`,
+  ignored by git) and runs them. The 9 tests are the same; the two `done`
+  tests use the `node:test` callback form. `toEqual` is `equal` or
+  `deepEqual`, `toMatchObject` is `partialDeepStrictEqual`, and
+  `toBeUndefined` is `equal` to `undefined`. The error given to the Express
+  `next` callback is checked by its `name` and `code`, as `toMatchObject`
+  did, and a failed check there now goes to `done`. `npm test` prints a
+  coverage report of `src/`, as jest did, with no threshold. jest,
+  `@types/jest`, esbuild, esbuild-jest, `jest.config.js` and the
+  `test-watch` script are removed. `@types/node` `^24.0.0` is a declared
+  development dependency, since `npm run build` needs it and jest no longer
+  brings it in. The repository has an `.nvmrc` that selects Node.js 24.
