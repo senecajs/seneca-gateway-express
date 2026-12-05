@@ -1,4 +1,7 @@
 
+import { describe, test } from 'node:test'
+import assert from 'node:assert/strict'
+
 import GatewayExpress from '../src/gateway-express'
 
 import Seneca from 'seneca'
@@ -60,14 +63,14 @@ describe('gateway-express', () => {
 
     await handler(reqmock({ foo: 1, x: 2 }), resmock, nextmock)
 
-    expect(tmp[0].out).toMatchObject({ x: 2, y: 99, color: 'red' })
-    expect(tmp[0].headers).toMatchObject({ foo: 'bar' })
-    expect(tmp[0].out.gateway$).toBeUndefined()
+    assert.partialDeepStrictEqual(tmp[0].out, { x: 2, y: 99, color: 'red' })
+    assert.partialDeepStrictEqual(tmp[0].headers, { foo: 'bar' })
+    assert.equal(tmp[0].out.gateway$, undefined)
   })
 
 
 
-  test('express-error-next', done => {
+  test('express-error-next', (_t, done) => {
     Seneca({
       legacy: false
     })
@@ -102,10 +105,14 @@ describe('gateway-express', () => {
           }
 
           await handler(req, res, (err: any, _req: any, _res: any, _next: any) => {
-            expect(err).toMatchObject({
-              name: 'Error',
-              code: 'act_not_found',
-            })
+            // A failed check here goes to done, so that the test fails. The
+            // name of an error is inherited, so it is checked by itself.
+            try {
+              assert.equal(err.name, 'Error')
+              assert.equal(err.code, 'act_not_found')
+            } catch (fail) {
+              return done(fail)
+            }
 
             return done()
           })
@@ -116,8 +123,8 @@ describe('gateway-express', () => {
   })
 
 
-  test('express-error-bypass', done => {
-    const responses = []
+  test('express-error-bypass', (_t, done) => {
+    const responses: any[] = []
 
     Seneca({
       legacy: false
@@ -156,9 +163,9 @@ describe('gateway-express', () => {
             )
           })
 
-          expect(responses.length).toEqual(1)
+          assert.equal(responses.length, 1)
 
-          expect(responses[0]).toMatchObject({
+          assert.partialDeepStrictEqual(responses[0], {
             code: 'act_not_found',
             name: 'Error'
           })
@@ -204,7 +211,7 @@ describe('gateway-express', () => {
 
     const res0 = make_mock_response()
     await handler(make_mock_request({ body: { login: 1 } }), res0, () => { })
-    expect(res0.calls.cookie).toEqual([[
+    assert.deepEqual(res0.calls.cookie, [[
       'tok',
       'abc',
       {
@@ -215,14 +222,14 @@ describe('gateway-express', () => {
         path: '/a',
       }
     ]])
-    expect(res0.calls.clearCookie).toBeUndefined()
-    expect(res0.calls.send[0][0]).toMatchObject({ ok: true })
+    assert.equal(res0.calls.clearCookie, undefined)
+    assert.partialDeepStrictEqual(res0.calls.send[0][0], { ok: true })
 
     const res1 = make_mock_response()
     await handler(make_mock_request({ body: { logout: 1 } }), res1, () => { })
-    expect(res1.calls.cookie).toBeUndefined()
-    expect(res1.calls.clearCookie).toEqual([['tok']])
-    expect(res1.calls.send[0][0]).toMatchObject({ ok: true })
+    assert.equal(res1.calls.cookie, undefined)
+    assert.deepEqual(res1.calls.clearCookie, [['tok']])
+    assert.partialDeepStrictEqual(res1.calls.send[0][0], { ok: true })
   })
 
 
@@ -253,7 +260,7 @@ describe('gateway-express', () => {
 
     const res = make_mock_response()
     await handler(make_mock_request({ body: { foo: 1 } }), res, () => { })
-    expect(res.calls.send[0][0]).toMatchObject({ x: 2, y: 3 })
+    assert.partialDeepStrictEqual(res.calls.send[0][0], { x: 2, y: 3 })
   })
 
 
@@ -282,33 +289,33 @@ describe('gateway-express', () => {
 
     const res1 = make_mock_response()
     await handler(make_mock_request({ body: { a: 1 } }), res1, () => { })
-    expect(res1.calls.status).toEqual([[201]])
-    expect(res1.calls.send[0][0]).toMatchObject({ ok: true })
+    assert.deepEqual(res1.calls.status, [[201]])
+    assert.partialDeepStrictEqual(res1.calls.send[0][0], { ok: true })
 
     const res2 = make_mock_response()
     await handler(make_mock_request({ body: { a: 2 } }), res2, () => { })
-    expect(res2.calls.redirect).toEqual([['/b']])
-    expect(res2.calls.send).toBeUndefined()
+    assert.deepEqual(res2.calls.redirect, [['/b']])
+    assert.equal(res2.calls.send, undefined)
 
     const res3 = make_mock_response()
     const nexts: any[] = []
     await handler(make_mock_request({ body: { a: 3 } }), res3,
       (err: any) => nexts.push(err))
-    expect(nexts).toEqual([undefined])
-    expect(res3.calls.send).toBeUndefined()
+    assert.deepEqual(nexts, [undefined])
+    assert.equal(res3.calls.send, undefined)
 
     // done$ sends the result as it is.
     const res4 = make_mock_response()
     await handler(make_mock_request({ body: { a: 4 } }), res4, () => { })
-    expect(res4.calls.status).toBeUndefined()
-    expect(res4.calls.send[0][0]).toMatchObject({ ok: true })
+    assert.equal(res4.calls.status, undefined)
+    assert.partialDeepStrictEqual(res4.calls.send[0][0], { ok: true })
 
     // A JSON string body is parsed; error$ in the request is rejected.
     const res5 = make_mock_response()
     await handler(make_mock_request({ body: '{"a":1,"error$":{}}' }), res5,
       () => { })
-    expect(res5.calls.status).toEqual([[400]])
-    expect(res5.calls.send[0][0]).toMatchObject({ a: 1, error$: {} })
+    assert.deepEqual(res5.calls.status, [[400]])
+    assert.partialDeepStrictEqual(res5.calls.send[0][0], { a: 1, error$: {} })
   })
 
 
@@ -330,7 +337,7 @@ describe('gateway-express', () => {
     const req: any = make_mock_request({ body: '{"z":1}' })
     req.params = { name: 'foo', code: 'bar' }
     await hook(req, res, () => { })
-    expect(res.calls.send[0][0]).toMatchObject({
+    assert.partialDeepStrictEqual(res.calls.send[0][0], {
       name: 'foo', code: 'bar', body: { z: 1 }
     })
   })
@@ -342,7 +349,7 @@ describe('gateway-express', () => {
       .use('@seneca/gateway')
       .use({ define: GatewayExpress, tag: 'foo' })
     await seneca.ready()
-    expect(seneca.list('tag:foo')).toEqual([
+    assert.deepEqual(seneca.list('tag:foo'), [
       {
         name: 'gateway_express',
         plugin: 'define',
