@@ -355,7 +355,7 @@ describe('gateway-express', () => {
         plugin: 'define',
         role: 'seneca',
         // The second plugin definition: @seneca/gateway is the first.
-        seq: '1',
+        seq: 1,
         tag: 'foo'
       }
     ])
