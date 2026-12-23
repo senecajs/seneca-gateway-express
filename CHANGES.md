@@ -42,3 +42,8 @@ history.
   `test-watch` script are removed. `@types/node` `^24.0.0` is a declared
   development dependency, since `npm run build` needs it and jest no longer
   brings it in. The repository has an `.nvmrc` that selects Node.js 24.
+* The `name` and `code` of a webhook message come from the URL path, so
+  they are strings. A pattern value matches a value of the same type only
+  on Seneca 4: an action for `handle:hook,code:"123"` takes a webhook with
+  the code 123, and one for `code:123`, which Seneca 3 ran, does not. The
+  values in a JSON body have the types that they have there.
